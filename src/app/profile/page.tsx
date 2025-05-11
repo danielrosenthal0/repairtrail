@@ -1,59 +1,16 @@
 "use client";
 
-import { useUser } from '@auth0/nextjs-auth0/client';
+import { useUser } from "@auth0/nextjs-auth0"
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-interface DbUser {
-  id: string;
-  auth0Id: string;
-  email: string;
-  name: string | null;
-  picture: string | null;
-  emailVerified: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
 
 export default function ProfilePage() {
   const { user, error, isLoading } = useUser();
-  const [dbUser, setDbUser] = useState<DbUser | null>(null);
   const [syncStatus, setSyncStatus] = useState('idle');
   const router = useRouter();
-
-  useEffect(() => {
-    // Sync user with database when Auth0 user is loaded
-    const syncUserWithDatabase = async () => {
-      if (!user) return;
-      
-      try {
-        setSyncStatus('syncing');
-        
-        const response = await fetch('/api/profile', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          }
-        });
-        
-        if (!response.ok) {
-          throw new Error('Failed to sync user profile');
-        }
-        
-        const syncedUser = await response.json();
-        setDbUser(syncedUser);
-        setSyncStatus('synced');
-      } catch (error) {
-        console.error('Error syncing user with database:', error);
-        setSyncStatus('error');
-      }
-    };
-    
-    if (user) {
-      syncUserWithDatabase();
-    }
-  }, [user]);
   
   if (isLoading) return <div>Loading...</div>;
   if (error) return <div>Error: {error.message}</div>;
@@ -77,13 +34,7 @@ export default function ProfilePage() {
       
       <div className="bg-white shadow-md rounded-lg p-6 mb-6">
         <div className="flex items-center mb-4">
-          {user.picture && (
-            <img
-              src={user.picture}
-              alt="Profile"
-              className="w-16 h-16 rounded-full mr-4"
-            />
-          )}
+
           <div>
             <h2 className="text-xl font-semibold">{user.name}</h2>
             <p className="text-gray-600">{user.email}</p>
@@ -97,14 +48,6 @@ export default function ProfilePage() {
           </pre>
         </div>
         
-        {dbUser && (
-          <div className="mt-4 pt-4 border-t">
-            <h3 className="text-lg font-medium mb-2">Database Data</h3>
-            <pre className="bg-gray-100 p-3 rounded text-sm overflow-auto">
-              {JSON.stringify(dbUser, null, 2)}
-            </pre>
-          </div>
-        )}
         
         <div className="mt-6">
           <p className="text-sm text-gray-500">

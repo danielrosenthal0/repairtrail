@@ -7,11 +7,15 @@ export default async function Home() {
   if (!session) {
     return (
       <main>
+        <h1>RepairTrail</h1>
         <a href="/auth/login?screen_hint=signup">
           <button>Sign up</button>
         </a>
         <a href="/auth/login">
           <button>Log in</button>
+        </a>
+        <a href="/profile">
+          <button>View Profile</button>
         </a>
       </main>
     );
@@ -19,7 +23,11 @@ export default async function Home() {
 
   return (
     <main>
+      <h1>RepairTrail</h1>
       <h1>Welcome, {session.user.name}!</h1>
+      <a href="/profile">
+        <button>View Profile</button>
+      </a>
       <p>
         <a href="/auth/logout">
           <button>Log out</button>
