@@ -7,10 +7,14 @@
   - Added the required column `auth0Id` to the `User` table without a default value. This is not possible if the table is not empty.
 
 */
+-- CreateEnum
+CREATE TYPE "Role" AS ENUM ('ADMIN', 'TECHNICIAN');
+
 -- AlterTable
 ALTER TABLE "User" DROP COLUMN "password",
 ADD COLUMN     "auth0Id" TEXT NOT NULL,
 ADD COLUMN     "emailVerified" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN     "role" "Role" NOT NULL DEFAULT 'TECHNICIAN',
 ALTER COLUMN "name" DROP NOT NULL;
 
 -- DropTable

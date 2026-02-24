@@ -1,25 +1,168 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
+enum Role {
+  ADMIN
+  TECHNICIAN
+}
+
+enum JobStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum PartSource {
+  MANUAL
+  BARCODE
+}
+
+model Company {
+  id         String     @id @default(cuid())
+  name       String
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  users      User[]
+  properties Property[]
+  jobs       Job[]
+}
 
 model User {
-  id            String   @id @default(cuid())
-  auth0Id       String   @unique
+  id            String     @id @default(cuid())
+  auth0Id       String     @unique
   name          String?
-  email         String   @unique
-  emailVerified Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  email         String     @unique
+  emailVerified Boolean    @default(false)
+  role          Role
+  companyId     String?
+  company       Company?   @relation(fields: [companyId], references: [id], onDelete: SetNull)
+  assignedJobs  Job[]      @relation("TechnicianJobs")
+  createdJobs   Job[]      @relation("CreatedJobs")
+  notes         JobNote[]
+  photos        JobPhoto[]
+  properties    Property[] @relation("CreatedProperties")
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  @@index([companyId])
+}
+
+model Property {
+  id           String         @id @default(cuid())
+  companyId    String
+  company      Company        @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  addressLine1 String
+  addressLine2 String?
+  city         String
+  state        String
+  postalCode   String
+  notes        String?
+  createdById  String?
+  createdBy    User?          @relation("CreatedProperties", fields: [createdById], references: [id], onDelete: SetNull)
+  jobs         Job[]
+  libraryParts PropertyPart[]
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([companyId])
+  @@index([city, state])
+}
+
+model Job {
+  id          String      @id @default(cuid())
+  companyId   String
+  company     Company     @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  propertyId  String
+  property    Property    @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  status      JobStatus   @default(OPEN)
+  scheduledFor DateTime?
+  completedAt DateTime?
+  technicianId String?
+  technician  User?       @relation("TechnicianJobs", fields: [technicianId], references: [id], onDelete: SetNull)
+  createdById String?
+  createdBy   User?       @relation("CreatedJobs", fields: [createdById], references: [id], onDelete: SetNull)
+  parts       JobPart[]
+  notes       JobNote[]
+  photos      JobPhoto[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([companyId])
+  @@index([propertyId])
+  @@index([technicianId])
+  @@index([status])
+}
+
+model JobPart {
+  id                 String      @id @default(cuid())
+  jobId               String
+  job                 Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  name                String
+  manufacturer        String?
+  model               String?
+  serialNumber        String?
+  warrantyExpiresAt   DateTime?
+  installDate         DateTime?
+  quantity            Int         @default(1)
+  unitCost            Float?
+  barcode             String?
+  source              PartSource  @default(MANUAL)
+  notes               String?
+  createdAt           DateTime    @default(now())
+
+  @@index([jobId])
+  @@index([barcode])
+}
+
+model PropertyPart {
+  id                 String    @id @default(cuid())
+  propertyId         String
+  property           Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  name               String
+  manufacturer       String?
+  model              String?
+  serialNumber       String?
+  warrantyExpiresAt  DateTime?
+  installDate        DateTime?
+  quantity           Int       @default(1)
+  barcode            String?
+  installedViaJobId  String?
+  notes              String?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  @@index([propertyId])
+  @@index([barcode])
+}
+
+model JobPhoto {
+  id          String   @id @default(cuid())
+  jobId        String
+  job          Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  imageUrl     String
+  caption      String?
+  createdById  String?
+  createdBy    User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([jobId])
+}
+
+model JobNote {
+  id          String   @id @default(cuid())
+  jobId        String
+  job          Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  content      String
+  createdById  String?
+  createdBy    User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([jobId])
 }
